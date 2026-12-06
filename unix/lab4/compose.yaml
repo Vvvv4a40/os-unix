@@ -1,0 +1,40 @@
+x-client: &client
+  init: true
+  environment:
+    AMQP_URL: amqp://lab:lab@broker:5672/%2F
+  depends_on:
+    broker:
+      condition: service_healthy
+
+services:
+  broker:
+    image: rabbitmq:4-alpine
+    hostname: broker
+    environment:
+      RABBITMQ_DEFAULT_USER: lab
+      RABBITMQ_DEFAULT_PASS: lab
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, check_running]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - broker-data:/var/lib/rabbitmq
+
+  api:
+    <<: *client
+    build:
+      context: .
+      target: api
+    ports:
+      - "127.0.0.1:${LAB4_PORT:-8084}:8080"
+
+  worker:
+    <<: *client
+    build:
+      context: .
+      target: worker
+    restart: on-failure
+
+volumes:
+  broker-data:

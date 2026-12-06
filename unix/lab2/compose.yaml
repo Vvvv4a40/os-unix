@@ -1,0 +1,9 @@
+name: unix-lab2
+services:
+  worker:
+    build: .
+    network_mode: none
+    volumes:
+      - files:/shared
+volumes:
+  files:

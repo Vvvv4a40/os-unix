@@ -1,5 +1,15 @@
 *.exe
 /unix/lab1/hello
+/unix/lab3/dedup
+/unix/lab4/__pycache__/
+/unix/lab5/*.ko
+/unix/lab5/*.o
+/unix/lab5/*.mod
+/unix/lab5/*.mod.c
+/unix/lab5/.*.cmd
+/unix/lab5/.tmp_versions/
+/unix/lab5/Module.symvers
+/unix/lab5/modules.order
 /lab2/server
 /lab[34]/*.ko
 /lab[34]/*.o
