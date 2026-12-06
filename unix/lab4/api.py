@@ -82,7 +82,7 @@ class ApiHandler(BaseHTTPRequestHandler):
             response = request_hash(data)
         except TimeoutError:
             self.error(504, "No worker replied in time")
-        except pika.exceptions.AMQPError as exc:
+        except (pika.exceptions.AMQPError, OSError) as exc:
             self.log_error("AMQP request failed: %s", type(exc).__name__)
             self.error(503, "Broker unavailable")
         else:

@@ -19,15 +19,65 @@ sh unix/lab1/build.sh unix/lab1/hello.c
 Коды завершения: `0` — успех, `2` — неверный исходник, `3` — неверный `Output`,
 `4` — ошибка создания временного каталога, `5` — ошибка компилятора, `6` — ошибка
 переноса результата, `7` — ошибка очистки. При прерывании код равен `128 + номер сигнала`.
+Проверка ошибок — в [README первой лабы](unix/lab1/README.md).
 
-### Остальные работы UNIX
+### 2. Конкурентный контейнер (`unix/lab2`)
 
-| № | Работа | Запуск и проверка |
-|---|---|---|
-| 2 | Конкурентный контейнер | [Общий том и запуск 1, 10 или 50 контейнеров](unix/lab2/README.md) |
-| 3 | Жёсткие ссылки | [Сборка и проверка на копиях файлов](unix/lab3/README.md) |
-| 4 | Горизонтально масштабируемый сервис | [Запуск сервиса и масштабирование воркеров](unix/lab4/README.md) |
-| 5 | Имитатор `/dev/zero` | [Сборка модуля и проверка блочного устройства](unix/lab5/README.md) |
+Из корня репозитория в PowerShell с запущенным Docker Desktop:
+
+```powershell
+docker compose -f unix/lab2/compose.yaml up -d --build --scale worker=1
+docker compose -f unix/lab2/compose.yaml logs --tail 4 worker
+```
+
+В журнале чередуются `created` и `removed`. Воркер выбирает первое свободное имя
+под `flock`, пишет в файл свой UUID и порядковый номер, а через секунду удаляет его.
+Команды для **10 и 50 контейнеров** и остановки — в [README второй лабы](unix/lab2/README.md).
+
+### 3. Жёсткие ссылки (`unix/lab3`)
+
+Из корня репозитория в Ubuntu или WSL:
+
+```sh
+make -C unix/lab3
+demo=$(mktemp -d)
+printf 'same content\n' > "$demo/first"
+cp "$demo/first" "$demo/second"
+./unix/lab3/dedup "$demo"
+ls -li "$demo/first" "$demo/second"
+```
+
+Программа ищет дубли по хешу, сверяет содержимое побайтово и заменяет совпадения
+жёсткими ссылками. У `first` и `second` появится общий inode. Проверка повторного
+запуска и очистка — в [README третьей лабы](unix/lab3/README.md).
+
+### 4. Горизонтально масштабируемый сервис (`unix/lab4`)
+
+Из корня репозитория в PowerShell с запущенным Docker Desktop:
+
+```powershell
+docker compose -f unix/lab4/compose.yaml up -d --build --scale worker=3
+Invoke-RestMethod -Uri http://127.0.0.1:8084/sha256 -Method Post -ContentType 'text/plain' -Body 'hello'
+```
+
+HTTP-сервис отправляет запрос через RabbitMQ свободному воркеру. В ответе —
+SHA-256 и имя реплики, которая его посчитала. Проверка распределения запросов
+и масштабирование до пяти воркеров — в [README четвёртой лабы](unix/lab4/README.md).
+
+### 5. Имитатор `/dev/zero` (`unix/lab5`)
+
+Из корня репозитория в Linux с заголовками запущенного ядра:
+
+```sh
+make -C unix/lab5 W=1 KCFLAGS=-Werror
+sudo insmod unix/lab5/tsuzero.ko
+sudo dd if=/dev/tsuzero iflag=direct bs=64K count=1 status=none | cmp -n 65536 - /dev/zero
+sudo rmmod tsuzero
+```
+
+Модуль создаёт блочное устройство только для чтения. `cmp` сравнивает прочитанные
+байты с `/dev/zero` и молчит при совпадении. Проверка режима чтения и очистка —
+в [README пятой лабы](unix/lab5/README.md).
 
 ## ОС
 
